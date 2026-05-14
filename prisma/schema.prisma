@@ -1,0 +1,395 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Documents {
+  Id                    String                  @id @db.VarChar(255)
+  QrCode                String                  @unique(map: "IX_Documents_QrCode") @db.VarChar(50)
+  Details               String                  @db.LongText
+  EncodedById           String                  @db.VarChar(255)
+  DocumentTypeId        String                  @db.VarChar(255)
+  SenderId              String                  @db.VarChar(255)
+  IsPending             Boolean
+  CreatedAt             DateTime                @db.DateTime(6)
+  UpdatedAt             DateTime                @db.DateTime(6)
+  DeletedAt             DateTime?               @db.DateTime(6)
+  IsDeleted             Boolean
+  SenderName            String?                 @db.VarChar(100)
+  DateEncoded           DateTime?               @db.DateTime(6)
+  DocumentAttachments   DocumentAttachments[]
+  DocumentHistories     DocumentHistories[]
+  DocumentRecipients    DocumentRecipients[]
+  DocumentTypeHistories DocumentTypeHistories[]
+  DocumentTypes         DocumentTypes           @relation(fields: [DocumentTypeId], references: [Id], onDelete: Cascade, onUpdate: Restrict, map: "FK_Documents_DocumentTypes_DocumentTypeId")
+  Senders               Senders                 @relation(fields: [SenderId], references: [Id], onDelete: Cascade, onUpdate: Restrict, map: "FK_Documents_Senders_SenderId")
+  SenderNotifications   SenderNotifications[]
+  Vouchers              Vouchers[]
+
+  @@index([CreatedAt], map: "IX_Documents_CreatedAt")
+  @@index([DocumentTypeId], map: "IX_Documents_DocumentTypeId")
+  @@index([EncodedById], map: "IX_Documents_EncodedById")
+  @@index([IsDeleted], map: "IX_Documents_IsDeleted")
+  @@index([SenderId], map: "IX_Documents_SenderId")
+}
+
+model AccountingRoles {
+  Id         String    @id @db.VarChar(255)
+  CreatedAt  DateTime  @db.DateTime(6)
+  UpdatedAt  DateTime? @db.DateTime(6)
+  UserRoleId String    @unique(map: "IX_AccountingRoles_UserRoleId") @db.VarChar(255)
+  ViewKey    String    @db.LongText
+  UserRoles  UserRoles @relation(fields: [UserRoleId], references: [Id], onUpdate: Restrict, map: "FK_AccountingRoles_UserRoles_UserRoleId")
+
+  @@index([CreatedAt], map: "IX_AccountingRoles_CreatedAt")
+  @@index([UpdatedAt], map: "IX_AccountingRoles_UpdatedAt")
+}
+
+model AuditRemarks {
+  Id        String    @id @db.VarChar(255)
+  VoucherId String    @db.VarChar(100)
+  UserId    String    @db.VarChar(100)
+  Message   String    @db.LongText
+  CreatedAt DateTime  @db.DateTime(6)
+  UpdatedAt DateTime  @db.DateTime(6)
+  DeletedAt DateTime? @db.DateTime(6)
+  IsDeleted Boolean
+  Vouchers  Vouchers  @relation(fields: [VoucherId], references: [Id], onDelete: Cascade, onUpdate: Restrict, map: "FK_AuditRemarks_Vouchers_VoucherId")
+
+  @@index([CreatedAt], map: "IX_AuditRemarks_CreatedAt")
+  @@index([IsDeleted], map: "IX_AuditRemarks_IsDeleted")
+  @@index([UserId], map: "IX_AuditRemarks_UserId")
+  @@index([VoucherId], map: "IX_AuditRemarks_VoucherId")
+}
+
+model DocumentAttachments {
+  Id          String     @id @db.VarChar(255)
+  DocumentId  String?    @db.VarChar(255)
+  SenderId    String?    @db.VarChar(255)
+  FileName    String     @db.VarChar(255)
+  ContentType String     @db.VarChar(100)
+  Size        BigInt
+  StorageKey  String     @db.VarChar(500)
+  UploadedAt  DateTime   @db.DateTime(6)
+  Documents   Documents? @relation(fields: [DocumentId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentAttachments_Documents_DocumentId")
+  Senders     Senders?   @relation(fields: [SenderId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentAttachments_Senders_SenderId")
+
+  @@index([DocumentId], map: "IX_DocumentAttachments_DocumentId")
+  @@index([SenderId], map: "IX_DocumentAttachments_SenderId")
+}
+
+model DocumentHistories {
+  Id                     String                   @id @db.VarChar(255)
+  DocumentId             String                   @db.VarChar(255)
+  Status                 String                   @db.VarChar(1500)
+  Activity               String                   @db.VarChar(5)
+  UserId                 String                   @db.VarChar(255)
+  CreatedAt              DateTime                 @db.DateTime(6)
+  UpdatedAt              DateTime                 @db.DateTime(6)
+  DeletedAt              DateTime?                @db.DateTime(6)
+  IsDeleted              Boolean
+  DateEncoded            DateTime?                @db.DateTime(6)
+  Documents              Documents                @relation(fields: [DocumentId], references: [Id], onUpdate: Restrict, map: "FK_DocumentHistories_Documents_DocumentId")
+  DocumentHistoryRemarks DocumentHistoryRemarks[]
+
+  @@index([CreatedAt], map: "IX_DocumentHistories_CreatedAt")
+  @@index([DateEncoded], map: "IX_DocumentHistories_DateEncoded")
+  @@index([DocumentId], map: "IX_DocumentHistories_DocumentId")
+  @@index([IsDeleted], map: "IX_DocumentHistories_IsDeleted")
+  @@index([UserId], map: "IX_DocumentHistories_UserId")
+}
+
+model DocumentHistoryRemarks {
+  Id                String             @id @db.VarChar(255)
+  From              String?            @db.LongText
+  Message           String             @db.LongText
+  DocumentHistoryId String?            @db.VarChar(255)
+  CreatedAt         DateTime           @db.DateTime(6)
+  UpdatedAt         DateTime           @db.DateTime(6)
+  DeletedAt         DateTime?          @db.DateTime(6)
+  IsDeleted         Boolean
+  DocumentHistories DocumentHistories? @relation(fields: [DocumentHistoryId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentHistoryRemarks_DocumentHistories_DocumentHistoryId")
+
+  @@index([CreatedAt], map: "IX_DocumentHistoryRemarks_CreatedAt")
+  @@index([DocumentHistoryId], map: "IX_DocumentHistoryRemarks_DocumentHistoryId")
+  @@index([IsDeleted], map: "IX_DocumentHistoryRemarks_IsDeleted")
+}
+
+model DocumentRecipients {
+  Id           String     @id @db.VarChar(255)
+  DocumentId   String?    @db.VarChar(255)
+  SenderId     String?    @db.VarChar(255)
+  Order        Int
+  HasResponded Boolean    @default(false)
+  Documents    Documents? @relation(fields: [DocumentId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentRecipients_Documents_DocumentId")
+  Senders      Senders?   @relation(fields: [SenderId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentRecipients_Senders_SenderId")
+
+  @@unique([DocumentId, Order], map: "IX_DocumentRecipients_DocumentId_Order")
+  @@index([SenderId], map: "IX_DocumentRecipients_SenderId")
+}
+
+model DocumentStatusEnumerable {
+  Id          String @id @db.VarChar(255)
+  Status      String @unique(map: "IX_DocumentStatusEnumerable_Status") @db.VarChar(100)
+  Description String @db.VarChar(500)
+}
+
+model DocumentTypeHistories {
+  Id             String         @id @db.VarChar(255)
+  DocumentId     String?        @db.VarChar(255)
+  DocumentTypeId String?        @db.VarChar(255)
+  CreatedAt      DateTime       @db.DateTime(6)
+  UpdatedAt      DateTime       @db.DateTime(6)
+  DeletedAt      DateTime?      @db.DateTime(6)
+  IsDeleted      Boolean
+  DocumentTypes  DocumentTypes? @relation(fields: [DocumentTypeId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentTypeHistories_DocumentTypes_DocumentTypeId")
+  Documents      Documents?     @relation(fields: [DocumentId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_DocumentTypeHistories_Documents_DocumentId")
+
+  @@index([CreatedAt], map: "IX_DocumentTypeHistories_CreatedAt")
+  @@index([DocumentId], map: "IX_DocumentTypeHistories_DocumentId")
+  @@index([DocumentTypeId], map: "IX_DocumentTypeHistories_DocumentTypeId")
+  @@index([IsDeleted], map: "IX_DocumentTypeHistories_IsDeleted")
+}
+
+model DocumentTypes {
+  Id                    String                  @id @db.VarChar(255)
+  Name                  String                  @unique(map: "IX_DocumentTypes_Name") @db.VarChar(100)
+  Description           String?                 @db.VarChar(255)
+  CreatedAt             DateTime                @db.DateTime(6)
+  UpdatedAt             DateTime                @db.DateTime(6)
+  DeletedAt             DateTime?               @db.DateTime(6)
+  IsDeleted             Boolean
+  DocumentTypeHistories DocumentTypeHistories[]
+  Documents             Documents[]
+
+  @@index([CreatedAt], map: "IX_DocumentTypes_CreatedAt")
+  @@index([IsDeleted], map: "IX_DocumentTypes_IsDeleted")
+}
+
+model Notifications {
+  Id                  String                @id @db.VarChar(255)
+  Type                String                @db.VarChar(50)
+  Title               String                @db.VarChar(100)
+  Message             String                @db.VarChar(255)
+  CreatedByUserId     String?               @db.VarChar(50)
+  CreatedAt           DateTime              @db.DateTime(6)
+  UpdatedAt           DateTime              @db.DateTime(6)
+  DeletedAt           DateTime?             @db.DateTime(6)
+  IsDeleted           Boolean
+  Data                String?               @db.LongText
+  SenderNotifications SenderNotifications[]
+
+  @@index([CreatedAt], map: "IX_Notifications_CreatedAt")
+  @@index([IsDeleted], map: "IX_Notifications_IsDeleted")
+}
+
+model QrRegistries {
+  Id          String      @id @db.VarChar(255)
+  QrCode      String      @unique(map: "IX_QrRegistries_QrCode") @db.VarChar(500)
+  SenderId    String?     @db.VarChar(255)
+  IsPrinted   Boolean
+  HasUsed     Boolean
+  CreatedAt   DateTime    @db.DateTime(6)
+  UpdatedAt   DateTime    @db.DateTime(6)
+  DeletedAt   DateTime?   @db.DateTime(6)
+  IsDeleted   Boolean
+  HasApproved Boolean     @default(false)
+  QrRequestId String?     @db.VarChar(255)
+  QrRequests  QrRequests? @relation(fields: [QrRequestId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_QrRegistries_QrRequests_QrRequestId")
+  Senders     Senders?    @relation(fields: [SenderId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_QrRegistries_Senders_SenderId")
+
+  @@index([CreatedAt], map: "IX_QrRegistries_CreatedAt")
+  @@index([IsDeleted], map: "IX_QrRegistries_IsDeleted")
+  @@index([QrRequestId], map: "IX_QrRegistries_QrRequestId")
+  @@index([SenderId], map: "IX_QrRegistries_SenderId")
+}
+
+model QrRequests {
+  Id           String         @id @db.VarChar(255)
+  SenderId     String?        @db.VarChar(255)
+  Amount       Int
+  Status       String         @db.VarChar(30)
+  CreatedAt    DateTime       @db.DateTime(6)
+  UpdatedAt    DateTime       @db.DateTime(6)
+  DeletedAt    DateTime?      @db.DateTime(6)
+  IsDeleted    Boolean
+  QrRegistries QrRegistries[]
+  Senders      Senders?       @relation(fields: [SenderId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_QrRequests_Senders_SenderId")
+
+  @@index([CreatedAt], map: "IX_QrRequests_CreatedAt")
+  @@index([IsDeleted], map: "IX_QrRequests_IsDeleted")
+  @@index([SenderId], map: "IX_QrRequests_SenderId")
+  @@index([Status], map: "IX_QrRequests_Status")
+}
+
+model Roles {
+  Id        String      @id @db.VarChar(255)
+  Name      String      @unique(map: "IX_Roles_Name") @db.VarChar(255)
+  UserRoles UserRoles[]
+}
+
+model SenderNotifications {
+  Id             String         @id @db.VarChar(255)
+  SenderId       String?        @db.VarChar(255)
+  NotificationId String?        @db.VarChar(255)
+  IsRead         Boolean
+  ReadAt         DateTime?      @db.DateTime(6)
+  CreatedAt      DateTime       @db.DateTime(6)
+  DocumentId     String?        @db.VarChar(255)
+  Documents      Documents?     @relation(fields: [DocumentId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_SenderNotifications_Documents_DocumentId")
+  Notifications  Notifications? @relation(fields: [NotificationId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_SenderNotifications_Notifications_NotificationId")
+  Senders        Senders?       @relation(fields: [SenderId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_SenderNotifications_Senders_SenderId")
+
+  @@index([CreatedAt], map: "IX_SenderNotifications_CreatedAt")
+  @@index([DocumentId], map: "IX_SenderNotifications_DocumentId")
+  @@index([NotificationId], map: "IX_SenderNotifications_NotificationId")
+  @@index([SenderId], map: "IX_SenderNotifications_SenderId")
+  @@index([SenderId, IsRead, ReadAt], map: "IX_SenderNotifications_SenderId_IsRead_ReadAt")
+}
+
+model Senders {
+  Id                  String                @id @db.VarChar(255)
+  SenderCode          String                @unique(map: "IX_Senders_SenderCode") @db.VarChar(50)
+  Description         String                @db.VarChar(500)
+  Type                String                @db.VarChar(255)
+  CreatedAt           DateTime              @db.DateTime(6)
+  UpdatedAt           DateTime              @db.DateTime(6)
+  DeletedAt           DateTime?             @db.DateTime(6)
+  IsDeleted           Boolean
+  DocumentAttachments DocumentAttachments[]
+  DocumentRecipients  DocumentRecipients[]
+  Documents           Documents[]
+  QrRegistries        QrRegistries[]
+  QrRequests          QrRequests[]
+  SenderNotifications SenderNotifications[]
+  UserRoles           UserRoles[]
+
+  @@index([CreatedAt], map: "IX_Senders_CreatedAt")
+  @@index([IsDeleted], map: "IX_Senders_IsDeleted")
+  @@index([Type], map: "IX_Senders_Type")
+}
+
+model TaxRemarks {
+  Id        String    @id @db.VarChar(255)
+  VoucherId String    @db.VarChar(100)
+  UserId    String    @db.VarChar(100)
+  Message   String    @db.LongText
+  CreatedAt DateTime  @db.DateTime(6)
+  UpdatedAt DateTime  @db.DateTime(6)
+  DeletedAt DateTime? @db.DateTime(6)
+  IsDeleted Boolean
+  Vouchers  Vouchers  @relation(fields: [VoucherId], references: [Id], onDelete: Cascade, onUpdate: Restrict, map: "FK_TaxRemarks_Vouchers_VoucherId")
+
+  @@index([CreatedAt], map: "IX_TaxRemarks_CreatedAt")
+  @@index([IsDeleted], map: "IX_TaxRemarks_IsDeleted")
+  @@index([UserId], map: "IX_TaxRemarks_UserId")
+  @@index([VoucherId], map: "IX_TaxRemarks_VoucherId")
+}
+
+model TypeOfFunds {
+  Id          String     @id @db.VarChar(255)
+  Name        String     @db.LongText
+  Description String?    @db.LongText
+  CreatedAt   DateTime   @db.DateTime(6)
+  UpdatedAt   DateTime   @db.DateTime(6)
+  DeletedAt   DateTime?  @db.DateTime(6)
+  IsDeleted   Boolean
+  Vouchers    Vouchers[]
+
+  @@index([CreatedAt], map: "IX_TypeOfFunds_CreatedAt")
+  @@index([IsDeleted], map: "IX_TypeOfFunds_IsDeleted")
+}
+
+model UserLocks {
+  Id                 String     @id @db.VarChar(255)
+  UserRoleId         String?    @unique(map: "IX_UserLocks_UserRoleId") @db.VarChar(255)
+  LockedAt           DateTime?  @db.DateTime(6)
+  LastActivityAt     DateTime   @db.DateTime(6)
+  UnlockMethod       String     @db.VarChar(50)
+  Pin                String     @db.VarChar(50)
+  FailedUnlockCount  Int
+  LastFailedUnlockAt DateTime?  @db.DateTime(6)
+  UserRoles          UserRoles? @relation(fields: [UserRoleId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_UserLocks_UserRoles_UserRoleId")
+}
+
+model UserRoles {
+  Id              String           @id @db.VarChar(255)
+  RoleId          String           @db.VarChar(255)
+  UserId          String           @db.VarChar(255)
+  SenderId        String?          @db.VarChar(255)
+  CreatedAt       DateTime         @db.DateTime(6)
+  UpdatedAt       DateTime         @db.DateTime(6)
+  DeletedAt       DateTime?        @db.DateTime(6)
+  IsDeleted       Boolean
+  ViewLevel       String           @default("Normal") @db.VarChar(10)
+  AccountingRoles AccountingRoles?
+  UserLocks       UserLocks?
+  Roles           Roles            @relation(fields: [RoleId], references: [Id], onDelete: Cascade, onUpdate: Restrict, map: "FK_UserRoles_Roles_RoleId")
+  Senders         Senders?         @relation(fields: [SenderId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_UserRoles_Senders_SenderId")
+
+  @@index([CreatedAt], map: "IX_UserRoles_CreatedAt")
+  @@index([IsDeleted], map: "IX_UserRoles_IsDeleted")
+  @@index([RoleId], map: "IX_UserRoles_RoleId")
+  @@index([SenderId], map: "IX_UserRoles_SenderId")
+  @@index([UserId], map: "IX_UserRoles_UserId")
+}
+
+model Vouchers {
+  Id                   String         @id @db.VarChar(100)
+  DocumentId           String         @db.VarChar(100)
+  ReferenceNumber      String         @unique(map: "IX_Vouchers_ReferenceNumber") @db.VarChar(100)
+  ObrNumber            String         @db.VarChar(100)
+  ObrAmount            Decimal        @db.Decimal(18, 4)
+  ReceivedInAccounting DateTime?      @db.DateTime(6)
+  ReturnedToOffice     DateTime?      @db.DateTime(6)
+  ReceivingCareOfId    String?        @db.VarChar(100)
+  ReturnedToAccounting DateTime?      @db.DateTime(6)
+  TypeOfFundId         String?        @db.VarChar(100)
+  OriginatingOffice    String?        @db.VarChar(100)
+  Payee                String?        @db.VarChar(100)
+  Particulars          String?        @db.VarChar(100)
+  TaxedById            String?        @db.VarChar(100)
+  DateTaxed            DateTime?      @db.DateTime(6)
+  AuditedById          String?        @db.VarChar(100)
+  AuditStatus          String?        @db.VarChar(100)
+  DateAudited          DateTime?      @db.DateTime(6)
+  AllotmentById        String?        @db.VarChar(100)
+  AllotmentStatus      String?        @db.VarChar(100)
+  DateAllotment        DateTime?      @db.DateTime(6)
+  CardingById          String?        @db.VarChar(100)
+  CardingDate          DateTime?      @db.DateTime(6)
+  Net                  Decimal?
+  TreasuryStatus       String?        @db.VarChar(100)
+  Batch                Int?
+  TreasuryCareOfId     String?        @db.VarChar(100)
+  CreatedAt            DateTime       @db.DateTime(6)
+  UpdatedAt            DateTime       @db.DateTime(6)
+  DeletedAt            DateTime?      @db.DateTime(6)
+  IsDeleted            Boolean
+  AuditRemarks         AuditRemarks[]
+  TaxRemarks           TaxRemarks[]
+  Documents            Documents      @relation(fields: [DocumentId], references: [Id], onDelete: Cascade, onUpdate: Restrict, map: "FK_Vouchers_Documents_DocumentId")
+  TypeOfFunds          TypeOfFunds?   @relation(fields: [TypeOfFundId], references: [Id], onDelete: Restrict, onUpdate: Restrict, map: "FK_Vouchers_TypeOfFunds_TypeOfFundId")
+
+  @@index([AllotmentById], map: "IX_Vouchers_AllotmentById")
+  @@index([AuditedById], map: "IX_Vouchers_AuditedById")
+  @@index([CardingById], map: "IX_Vouchers_CardingById")
+  @@index([CreatedAt], map: "IX_Vouchers_CreatedAt")
+  @@index([DocumentId], map: "IX_Vouchers_DocumentId")
+  @@index([IsDeleted], map: "IX_Vouchers_IsDeleted")
+  @@index([ReceivingCareOfId], map: "IX_Vouchers_ReceivingCareOfId")
+  @@index([TaxedById], map: "IX_Vouchers_TaxedById")
+  @@index([TreasuryCareOfId], map: "IX_Vouchers_TreasuryCareOfId")
+  @@index([TypeOfFundId], map: "IX_Vouchers_TypeOfFundId")
+}
+
+model EFMigrationsHistory {
+  MigrationId    String @id @db.VarChar(150)
+  ProductVersion String @db.VarChar(32)
+
+  @@map("__EFMigrationsHistory")
+}
